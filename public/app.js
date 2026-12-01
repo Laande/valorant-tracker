@@ -2,7 +2,7 @@ import { aggregate, getAcs, getDayKey, getHeadshotRate } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 const numberFormat = new Intl.NumberFormat('en-GB');
-const state = { raw: null, data: null, sort: { key: 'score', dir: 'desc' } };
+const state = { raw: null, data: null, sort: { key: 'score', dir: 'desc' }, lastQuery: null };
 
 const escapeHtml = (value) =>
   String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -66,9 +66,20 @@ function setBusy(busy) {
   if (busy) $('errorBox').hidden = true;
 }
 
-async function load({ force = false, count } = {}) {
-  const name = $('name').value.trim();
-  const tag = $('tag').value.trim().replace(/^#/, '');
+function readForm() {
+  return {
+    name: $('name').value.trim(),
+    tag: $('tag').value.trim().replace(/^#/, ''),
+    region: $('region').value,
+    platform: $('platform').value,
+    count: String($('count').value),
+  };
+}
+
+async function load({ force = false, query } = {}) {
+  const source = query || readForm();
+  const name = source.name;
+  const tag = source.tag;
   const hint = $('formHint');
 
   if (!name || !tag) {
@@ -78,15 +89,16 @@ async function load({ force = false, count } = {}) {
   }
   hint.textContent = '';
   hint.classList.remove('error');
-  saveForm();
+  state.lastQuery = { ...source, name, tag };
+  if (!query) saveForm();
   setBusy(true);
 
   const params = new URLSearchParams({
     name,
     tag,
-    region: $('region').value,
-    platform: $('platform').value,
-    count: String(count ?? $('count').value),
+    region: source.region,
+    platform: source.platform,
+    count: String(source.count),
   });
   if (force) params.set('refresh', '1');
 
@@ -356,8 +368,8 @@ $('searchForm').addEventListener('submit', (event) => {
   load();
 });
 
-$('lastMatch').addEventListener('click', () => load({ count: 1 }));
-$('refresh').addEventListener('click', () => load({ force: true }));
+$('lastMatch').addEventListener('click', () => load({ query: { ...readForm(), count: '1' } }));
+$('refresh').addEventListener('click', () => load({ force: true, query: state.lastQuery || undefined }));
 $('export').addEventListener('click', exportCsv);
 
 $('days').addEventListener('click', (event) => {
