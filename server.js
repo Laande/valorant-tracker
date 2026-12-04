@@ -157,7 +157,7 @@ const server = http.createServer(async (request, response) => {
     inFlight.set(ip, (inFlight.get(ip) || 0) + 1);
     if (force) cache.delete(key);
     try {
-      const payload = await fetchMatches(query);
+      const payload = await fetchMatches(query, { force });
       setCached(key, payload);
       sendJson(response, 200, { ...payload, cached: false }, { 'X-RateLimit-Remaining': String(limit.remaining) });
     } catch (error) {
