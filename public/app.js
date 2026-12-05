@@ -40,7 +40,12 @@ function restoreForm() {
   try {
     const saved = JSON.parse(localStorage.getItem('valorant-tracker-form') || '{}');
     for (const id of ['name', 'tag', 'region', 'platform', 'count']) {
-      if (saved[id] !== undefined) $(id).value = saved[id];
+      if (saved[id] === undefined) continue;
+      if (id === 'count') {
+        const valid = Array.from($('count').options).some((option) => option.value === String(saved[id]));
+        if (!valid) continue;
+      }
+      $(id).value = saved[id];
     }
   } catch {
     localStorage.removeItem('valorant-tracker-form');
